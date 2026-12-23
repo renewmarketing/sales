@@ -1,0 +1,33 @@
+name: Portaal publiceren
+on:
+  push:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 * * * *"
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Site ophalen
+        run: |
+          set -e
+          mkdir -p site/assets
+          for f in index.html config.js assets/app.js assets/style.css; do
+            curl -fsS --retry 3 "https://salesportaal.vercel.app/$f" -o "site/$f"
+          done
+          grep -q PORTAAL_CONFIG site/config.js
+          grep -q assets/app.js site/index.html
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v4
